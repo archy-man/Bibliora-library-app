@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../styles/theme';
 import { useAuth } from '../contexts/AuthContext';
 import ApiService from '../services/api';
@@ -33,7 +34,6 @@ const HomeScreen = ({ navigation }) => {
     const delayedSearch = setTimeout(() => {
       fetchBooks();
     }, 500);
-
     return () => clearTimeout(delayedSearch);
   }, [searchQuery, selectedCategory]);
 
@@ -43,7 +43,6 @@ const HomeScreen = ({ navigation }) => {
       const params = {};
       if (searchQuery) params.search = searchQuery;
       if (selectedCategory) params.category = selectedCategory;
-      
       const response = await ApiService.getBooks(params);
       setBooks(response.books || []);
     } catch (error) {
@@ -69,14 +68,10 @@ const HomeScreen = ({ navigation }) => {
   };
 
   const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Logout', onPress: logout, style: 'destructive' },
-      ]
-    );
+    Alert.alert('Logout', 'Are you sure you want to logout?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Logout', onPress: logout, style: 'destructive' },
+    ]);
   };
 
   const handleBookPress = (book) => {
@@ -103,56 +98,86 @@ const HomeScreen = ({ navigation }) => {
     }
   };
 
+  const isStaff = user?.role === 'STAFF' || user?.role === 'ADMIN';
+
+  const navItems = [
+    { label: 'Books', icon: 'library', screen: 'Home', active: true },
+    { label: 'My Books', icon: 'bookmark', screen: 'MyBooks' },
+    { label: 'Profile', icon: 'person', screen: 'Profile' },
+    ...(isStaff ? [{ label: 'Admin', icon: 'stats-chart', screen: 'Dashboard' }] : []),
+  ];
+
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
+        {/* Header */}
         <View style={styles.headerTop}>
-          <View>
-            <Text style={styles.greeting}>Hello, {user?.firstName}!</Text>
-            <Text style={styles.subGreeting}>
-              {user?.role === 'STUDENT' ? `ID: ${user.studentId}` : user?.role}
-            </Text>
+          <View style={styles.userRow}>
+            <View style={styles.avatar}>
+              <Ionicons name="person" size={20} color={theme.colors.primary} />
+            </View>
+            <View>
+              <Text style={styles.greeting}>Hi, {user?.firstName}!</Text>
+              <Text style={styles.subGreeting}>
+                {user?.role === 'STUDENT' ? `ID: ${user.studentId}` : user?.role}
+              </Text>
+            </View>
           </View>
-          <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-            <Text style={styles.logoutText}>Logout</Text>
+          <TouchableOpacity onPress={handleLogout} style={styles.iconButton}>
+            <Ionicons name="log-out-outline" size={22} color={theme.colors.primary} />
           </TouchableOpacity>
         </View>
 
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search books by title, author, or ISBN..."
-          placeholderTextColor={theme.colors.text.hint}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
+        {/* Search */}
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={20} color={theme.colors.text.secondary} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search for books"
+            placeholderTextColor={theme.colors.text.hint}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+        </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryScroll}>
+        {/* Categories */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.categoryScroll}
+        >
           <TouchableOpacity
-            style={[styles.categoryChip, !selectedCategory && styles.categoryChipActive]}
+            style={[styles.chip, !selectedCategory && styles.chipActive]}
             onPress={() => setSelectedCategory('')}
           >
-            <Text style={[styles.categoryText, !selectedCategory && styles.categoryTextActive]}>
-              All
-            </Text>
+            <Text style={[styles.chipText, !selectedCategory && styles.chipTextActive]}>All</Text>
           </TouchableOpacity>
           {categories.map((category, index) => (
             <TouchableOpacity
               key={index}
-              style={[styles.categoryChip, selectedCategory === category && styles.categoryChipActive]}
+              style={[styles.chip, selectedCategory === category && styles.chipActive]}
               onPress={() => setSelectedCategory(category)}
             >
-              <Text style={[styles.categoryText, selectedCategory === category && styles.categoryTextActive]}>
+              <Text
+                style={[styles.chipText, selectedCategory === category && styles.chipTextActive]}
+              >
                 {category}
               </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
-      </View>
 
-      <ScrollView
-        style={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      >
+        {/* Section title */}
+        <Text style={styles.sectionTitle}>
+          {selectedCategory || 'All books'}
+          <Text style={styles.sectionCount}>  {books.length}</Text>
+        </Text>
+
+        {/* Books */}
         <View style={styles.booksGrid}>
           {books.map((book) => (
             <BookCard
@@ -168,38 +193,31 @@ const HomeScreen = ({ navigation }) => {
         {books.length === 0 && !isLoading && (
           <View style={styles.emptyState}>
             <Text style={styles.emptyText}>No books found</Text>
-            <Text style={styles.emptySubtext}>Try adjusting your search or category filter</Text>
+            <Text style={styles.emptySubtext}>Try a different search or category</Text>
           </View>
         )}
       </ScrollView>
 
+      {/* Floating bottom bar */}
       <View style={styles.bottomNav}>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => navigation.navigate('Home')}
-        >
-          <Text style={styles.navTextActive}>Books</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => navigation.navigate('MyBooks')}
-        >
-          <Text style={styles.navText}>My Books</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => navigation.navigate('Profile')}
-        >
-          <Text style={styles.navText}>Profile</Text>
-        </TouchableOpacity>
-        {(user?.role === 'STAFF' || user?.role === 'ADMIN') && (
+        {navItems.map((item) => (
           <TouchableOpacity
+            key={item.label}
             style={styles.navItem}
-            onPress={() => navigation.navigate('Dashboard')}
+            onPress={() => navigation.navigate(item.screen)}
           >
-            <Text style={styles.navText}>Dashboard</Text>
+            <View style={[styles.navIconWrap, item.active && styles.navIconWrapActive]}>
+              <Ionicons
+                name={item.active ? item.icon : `${item.icon}-outline`}
+                size={22}
+                color={item.active ? '#fff' : theme.colors.text.secondary}
+              />
+            </View>
+            <Text style={[styles.navText, item.active && styles.navTextActive]}>
+              {item.label}
+            </Text>
           </TouchableOpacity>
-        )}
+        ))}
       </View>
     </SafeAreaView>
   );
@@ -210,67 +228,99 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  header: {
-    backgroundColor: theme.colors.primary,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+  scrollContent: {
+    padding: 20,
+    paddingBottom: 130,
   },
   headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: theme.spacing.lg,
+    marginBottom: 20,
+  },
+  userRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: theme.colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
   },
   greeting: {
-    ...theme.typography.h3,
-    color: theme.colors.text.inverse,
+    fontSize: 22,
+    color: theme.colors.text.primary,
+    fontFamily: theme.fonts.heading,
   },
   subGreeting: {
-    ...theme.typography.body2,
-    color: theme.colors.text.inverse,
-    opacity: 0.8,
+    fontSize: 13,
+    color: theme.colors.text.secondary,
+    fontFamily: theme.fonts.medium,
   },
-  logoutButton: {
-    padding: theme.spacing.sm,
+  iconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: theme.colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  logoutText: {
-    ...theme.typography.body2,
-    color: theme.colors.text.inverse,
-    fontWeight: '600',
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    height: 52,
+    marginBottom: 16,
+    elevation: 3,
+    shadowColor: theme.colors.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
   },
   searchInput: {
-    ...theme.typography.body1,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
-    marginBottom: theme.spacing.md,
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 15,
     color: theme.colors.text.primary,
+    fontFamily: theme.fonts.body,
   },
   categoryScroll: {
-    flexDirection: 'row',
+    marginBottom: 20,
   },
-  categoryChip: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: theme.borderRadius.lg,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    marginRight: theme.spacing.sm,
+  chip: {
+    backgroundColor: theme.colors.secondary,
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    marginRight: 10,
   },
-  categoryChipActive: {
-    backgroundColor: theme.colors.surface,
+  chipActive: {
+    backgroundColor: theme.colors.primary,
   },
-  categoryText: {
-    ...theme.typography.body2,
-    color: theme.colors.text.inverse,
+  chipText: {
+    fontSize: 14,
+    color: theme.colors.primaryDark,
+    fontFamily: theme.fonts.bold,
   },
-  categoryTextActive: {
-    color: theme.colors.primary,
-    fontWeight: '600',
+  chipTextActive: {
+    color: '#fff',
   },
-  content: {
-    flex: 1,
-    padding: theme.spacing.lg,
+  sectionTitle: {
+    fontSize: 22,
+    color: theme.colors.text.primary,
+    fontFamily: theme.fonts.heading,
+    marginBottom: 14,
+  },
+  sectionCount: {
+    fontSize: 14,
+    color: theme.colors.text.hint,
+    fontFamily: theme.fonts.medium,
   },
   booksGrid: {
     flexDirection: 'row',
@@ -278,43 +328,59 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   emptyState: {
-    flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: theme.spacing.xxl,
+    paddingTop: 48,
   },
   emptyText: {
-    ...theme.typography.h4,
+    fontSize: 18,
     color: theme.colors.text.secondary,
-    marginBottom: theme.spacing.sm,
+    fontFamily: theme.fonts.heading,
+    marginBottom: 6,
   },
   emptySubtext: {
-    ...theme.typography.body2,
+    fontSize: 14,
     color: theme.colors.text.hint,
-    textAlign: 'center',
+    fontFamily: theme.fonts.body,
   },
   bottomNav: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 20,
     flexDirection: 'row',
     backgroundColor: theme.colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    paddingVertical: theme.spacing.sm,
-    paddingBottom: theme.spacing.lg,
-    elevation: theme.elevation.medium,
+    borderRadius: 32,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    elevation: 12,
+    shadowColor: theme.colors.shadow,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 14,
   },
   navItem: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: theme.spacing.sm,
+  },
+  navIconWrap: {
+    width: 44,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  navIconWrapActive: {
+    backgroundColor: theme.colors.primary,
   },
   navText: {
-    ...theme.typography.caption,
+    fontSize: 11,
     color: theme.colors.text.secondary,
+    fontFamily: theme.fonts.medium,
   },
   navTextActive: {
-    ...theme.typography.caption,
     color: theme.colors.primary,
-    fontWeight: '600',
+    fontFamily: theme.fonts.bold,
   },
 });
 

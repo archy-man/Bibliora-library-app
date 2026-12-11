@@ -10,7 +10,9 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Picker } from '@react-native-picker/picker';
+import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../styles/theme';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -21,21 +23,22 @@ const RegisterScreen = ({ navigation }) => {
     confirmPassword: '',
     firstName: '',
     lastName: '',
-    role: 'STUDENT'
+    role: 'STUDENT',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { register } = useAuth();
 
   const handleInputChange = (field, value) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [field]: value
+      [field]: value,
     }));
   };
 
   const validateForm = () => {
     const { email, password, confirmPassword, firstName, lastName } = formData;
-    
+
     if (!email || !password || !firstName || !lastName) {
       Alert.alert('Error', 'Please fill in all required fields');
       return false;
@@ -75,50 +78,60 @@ const RegisterScreen = ({ navigation }) => {
   };
 
   return (
-    <KeyboardAvoidingView 
-      style={styles.container} 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>Join our library community today!</Text>
-        </View>
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.logoWrap}>
+            <Ionicons name="person-add" size={32} color={theme.colors.primary} />
+          </View>
 
-        <View style={styles.form}>
+          <Text style={styles.title}>Create account</Text>
+          <Text style={styles.subtitle}>join our reading community.</Text>
+
           <View style={styles.row}>
-            <View style={[styles.inputContainer, styles.halfWidth]}>
-              <Text style={styles.label}>First Name *</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.firstName}
-                onChangeText={(value) => handleInputChange('firstName', value)}
-                placeholder="First name"
-                placeholderTextColor={theme.colors.text.hint}
-                autoCapitalize="words"
-              />
+            <View style={styles.half}>
+              <Text style={styles.label}>First name</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={styles.input}
+                  value={formData.firstName}
+                  onChangeText={(v) => handleInputChange('firstName', v)}
+                  placeholder="First name"
+                  placeholderTextColor={theme.colors.text.hint}
+                  autoCapitalize="words"
+                />
+              </View>
             </View>
-
-            <View style={[styles.inputContainer, styles.halfWidth]}>
-              <Text style={styles.label}>Last Name *</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.lastName}
-                onChangeText={(value) => handleInputChange('lastName', value)}
-                placeholder="Last name"
-                placeholderTextColor={theme.colors.text.hint}
-                autoCapitalize="words"
-              />
+            <View style={styles.half}>
+              <Text style={styles.label}>Last name</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={styles.input}
+                  value={formData.lastName}
+                  onChangeText={(v) => handleInputChange('lastName', v)}
+                  placeholder="Last name"
+                  placeholderTextColor={theme.colors.text.hint}
+                  autoCapitalize="words"
+                />
+              </View>
             </View>
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Email Address *</Text>
+          <Text style={styles.label}>Email</Text>
+          <View style={styles.inputRow}>
+            <Ionicons name="mail-outline" size={20} color={theme.colors.text.secondary} />
             <TextInput
-              style={styles.input}
+              style={[styles.input, styles.inputWithIcon]}
               value={formData.email}
-              onChangeText={(value) => handleInputChange('email', value)}
-              placeholder="Enter your email"
+              onChangeText={(v) => handleInputChange('email', v)}
+              placeholder="you@example.com"
               placeholderTextColor={theme.colors.text.hint}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -126,41 +139,50 @@ const RegisterScreen = ({ navigation }) => {
             />
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Role *</Text>
-            <View style={styles.pickerContainer}>
-              <Picker
-                selectedValue={formData.role}
-                onValueChange={(value) => handleInputChange('role', value)}
-                style={styles.picker}
-              >
-                <Picker.Item label="Student" value="STUDENT" />
-                <Picker.Item label="Staff" value="STAFF" />
-              </Picker>
-            </View>
+          <Text style={styles.label}>Role</Text>
+          <View style={styles.pickerContainer}>
+            <Picker
+              selectedValue={formData.role}
+              onValueChange={(v) => handleInputChange('role', v)}
+              style={styles.picker}
+            >
+              <Picker.Item label="Student" value="STUDENT" />
+              <Picker.Item label="Staff" value="STAFF" />
+            </Picker>
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Password *</Text>
+          <Text style={styles.label}>Password</Text>
+          <View style={styles.inputRow}>
+            <Ionicons name="lock-closed-outline" size={20} color={theme.colors.text.secondary} />
             <TextInput
-              style={styles.input}
+              style={[styles.input, styles.inputWithIcon]}
               value={formData.password}
-              onChangeText={(value) => handleInputChange('password', value)}
+              onChangeText={(v) => handleInputChange('password', v)}
               placeholder="Minimum 8 characters"
               placeholderTextColor={theme.colors.text.hint}
-              secureTextEntry
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
             />
+            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              <Ionicons
+                name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                size={22}
+                color={theme.colors.text.secondary}
+              />
+            </TouchableOpacity>
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Confirm Password *</Text>
+          <Text style={styles.label}>Confirm password</Text>
+          <View style={styles.inputRow}>
+            <Ionicons name="lock-closed-outline" size={20} color={theme.colors.text.secondary} />
             <TextInput
-              style={styles.input}
+              style={[styles.input, styles.inputWithIcon]}
               value={formData.confirmPassword}
-              onChangeText={(value) => handleInputChange('confirmPassword', value)}
+              onChangeText={(v) => handleInputChange('confirmPassword', v)}
               placeholder="Re-enter your password"
               placeholderTextColor={theme.colors.text.hint}
-              secureTextEntry
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
             />
           </View>
 
@@ -170,7 +192,7 @@ const RegisterScreen = ({ navigation }) => {
             disabled={isLoading}
           >
             <Text style={styles.buttonText}>
-              {isLoading ? 'Creating Account...' : 'Create Account'}
+              {isLoading ? 'Creating account...' : 'Create Account'}
             </Text>
           </TouchableOpacity>
 
@@ -180,9 +202,9 @@ const RegisterScreen = ({ navigation }) => {
               <Text style={styles.linkText}>Sign In</Text>
             </TouchableOpacity>
           </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
@@ -193,93 +215,122 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    padding: theme.spacing.lg,
-    paddingTop: theme.spacing.xxl,
+    padding: 24,
+    paddingBottom: 40,
   },
-  header: {
+  logoWrap: {
+    width: 76,
+    height: 76,
+    borderRadius: 26,
+    backgroundColor: theme.colors.secondary,
     alignItems: 'center',
-    marginBottom: theme.spacing.xl,
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginTop: 8,
+    marginBottom: 20,
+    elevation: 4,
+    shadowColor: theme.colors.shadow,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
   },
   title: {
-    ...theme.typography.h1,
-    color: theme.colors.primary,
-    marginBottom: theme.spacing.sm,
+    fontSize: 30,
+    color: theme.colors.text.primary,
+    fontFamily: theme.fonts.heading,
   },
   subtitle: {
-    ...theme.typography.body1,
+    fontSize: 20,
     color: theme.colors.text.secondary,
-    textAlign: 'center',
-  },
-  form: {
-    width: '100%',
+    fontFamily: theme.fonts.heading,
+    marginBottom: 24,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  inputContainer: {
-    marginBottom: theme.spacing.md,
-  },
-  halfWidth: {
+  half: {
     width: '48%',
   },
   label: {
-    ...theme.typography.body2,
+    fontSize: 14,
     color: theme.colors.text.primary,
-    marginBottom: theme.spacing.sm,
-    fontWeight: '600',
+    fontFamily: theme.fonts.bold,
+    marginBottom: 8,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    height: 54,
+    marginBottom: 16,
+    elevation: 2,
+    shadowColor: theme.colors.shadow,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
   },
   input: {
-    ...theme.typography.body1,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
-    backgroundColor: theme.colors.surface,
+    flex: 1,
+    fontSize: 15,
     color: theme.colors.text.primary,
+    fontFamily: theme.fonts.body,
+  },
+  inputWithIcon: {
+    marginLeft: 12,
   },
   pickerContainer: {
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.borderRadius.md,
     backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    marginBottom: 16,
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: theme.colors.shadow,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
   },
   picker: {
-    height: 50,
+    height: 54,
     color: theme.colors.text.primary,
   },
   button: {
     backgroundColor: theme.colors.primary,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
+    borderRadius: 22,
+    height: 56,
     alignItems: 'center',
-    marginTop: theme.spacing.lg,
-    elevation: theme.elevation.low,
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    justifyContent: 'center',
+    marginTop: 8,
+    elevation: 6,
+    shadowColor: theme.colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
   },
   buttonDisabled: {
-    backgroundColor: theme.colors.text.hint,
+    backgroundColor: theme.colors.primaryLight,
   },
   buttonText: {
-    ...theme.typography.button,
-    color: theme.colors.text.inverse,
+    fontSize: 17,
+    color: '#fff',
+    fontFamily: theme.fonts.bold,
   },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: theme.spacing.xl,
+    marginTop: 24,
   },
   footerText: {
-    ...theme.typography.body2,
+    fontSize: 14,
     color: theme.colors.text.secondary,
+    fontFamily: theme.fonts.body,
   },
   linkText: {
-    ...theme.typography.body2,
+    fontSize: 14,
     color: theme.colors.primary,
-    fontWeight: '600',
+    fontFamily: theme.fonts.bold,
   },
 });
 

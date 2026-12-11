@@ -35,12 +35,12 @@ router.get('/', async (req, res) => {
       AND: [
         search ? {
           OR: [
-            { title: { contains: search, mode: 'insensitive' } },
-            { author: { contains: search, mode: 'insensitive' } },
+            { title: { contains: search} },
+            { author: { contains: search } },
             { isbn: { contains: search } },
           ]
         } : {},
-        category ? { category: { contains: category, mode: 'insensitive' } } : {},
+        category ? { category: { contains: category } } : {},
         status ? { status } : {},
       ]
     };

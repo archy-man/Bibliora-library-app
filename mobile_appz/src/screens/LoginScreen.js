@@ -10,12 +10,16 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../styles/theme';
 import { useAuth } from '../contexts/AuthContext';
+
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
 
@@ -36,24 +40,31 @@ const LoginScreen = ({ navigation }) => {
   };
 
   return (
-    <KeyboardAvoidingView 
-      style={styles.container} 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Library Management</Text>
-          <Text style={styles.subtitle}>Welcome back! Please sign in to continue.</Text>
-        </View>
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.logoWrap}>
+            <Ionicons name="book" size={38} color={theme.colors.primary} />
+          </View>
 
-        <View style={styles.form}>
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Email Address</Text>
+          <Text style={styles.title}>Welcome back,</Text>
+          <Text style={styles.subtitle}>sign in to continue reading.</Text>
+
+          <Text style={styles.label}>Email</Text>
+          <View style={styles.inputRow}>
+            <Ionicons name="mail-outline" size={20} color={theme.colors.text.secondary} />
             <TextInput
               style={styles.input}
               value={email}
               onChangeText={setEmail}
-              placeholder="Enter your email"
+              placeholder="you@example.com"
               placeholderTextColor={theme.colors.text.hint}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -61,16 +72,25 @@ const LoginScreen = ({ navigation }) => {
             />
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Password</Text>
+          <Text style={styles.label}>Password</Text>
+          <View style={styles.inputRow}>
+            <Ionicons name="lock-closed-outline" size={20} color={theme.colors.text.secondary} />
             <TextInput
               style={styles.input}
               value={password}
               onChangeText={setPassword}
               placeholder="Enter your password"
               placeholderTextColor={theme.colors.text.hint}
-              secureTextEntry
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
             />
+            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              <Ionicons
+                name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                size={22}
+                color={theme.colors.text.secondary}
+              />
+            </TouchableOpacity>
           </View>
 
           <TouchableOpacity
@@ -79,9 +99,11 @@ const LoginScreen = ({ navigation }) => {
             disabled={isLoading}
           >
             <Text style={styles.buttonText}>
-              {isLoading ? 'Signing In...' : 'Sign In'}
+              {isLoading ? 'Signing in...' : 'Sign In'}
             </Text>
           </TouchableOpacity>
+
+          
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>Don't have an account? </Text>
@@ -89,9 +111,9 @@ const LoginScreen = ({ navigation }) => {
               <Text style={styles.linkText}>Sign Up</Text>
             </TouchableOpacity>
           </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
@@ -103,75 +125,121 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: theme.spacing.lg,
+    padding: 24,
   },
-  header: {
+  logoWrap: {
+    width: 84,
+    height: 84,
+    borderRadius: 28,
+    backgroundColor: theme.colors.secondary,
     alignItems: 'center',
-    marginBottom: theme.spacing.xxl,
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 28,
+    elevation: 4,
+    shadowColor: theme.colors.shadow,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
   },
   title: {
-    ...theme.typography.h1,
-    color: theme.colors.primary,
-    marginBottom: theme.spacing.sm,
+    fontSize: 32,
+    color: theme.colors.text.primary,
+    fontFamily: theme.fonts.heading,
   },
   subtitle: {
-    ...theme.typography.body1,
+    fontSize: 22,
     color: theme.colors.text.secondary,
-    textAlign: 'center',
-  },
-  form: {
-    width: '100%',
-  },
-  inputContainer: {
-    marginBottom: theme.spacing.lg,
+    fontFamily: theme.fonts.heading,
+    marginBottom: 28,
   },
   label: {
-    ...theme.typography.body2,
+    fontSize: 14,
     color: theme.colors.text.primary,
-    marginBottom: theme.spacing.sm,
-    fontWeight: '600',
+    fontFamily: theme.fonts.bold,
+    marginBottom: 8,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    height: 56,
+    marginBottom: 18,
+    elevation: 2,
+    shadowColor: theme.colors.shadow,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
   },
   input: {
-    ...theme.typography.body1,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
-    backgroundColor: theme.colors.surface,
+    flex: 1,
+    marginLeft: 12,
+    fontSize: 15,
     color: theme.colors.text.primary,
+    fontFamily: theme.fonts.body,
   },
   button: {
     backgroundColor: theme.colors.primary,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
+    borderRadius: 22,
+    height: 56,
     alignItems: 'center',
-    marginTop: theme.spacing.lg,
-    elevation: theme.elevation.low,
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    justifyContent: 'center',
+    marginTop: 8,
+    elevation: 6,
+    shadowColor: theme.colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
   },
   buttonDisabled: {
-    backgroundColor: theme.colors.text.hint,
+    backgroundColor: theme.colors.primaryLight,
   },
   buttonText: {
-    ...theme.typography.button,
-    color: theme.colors.text.inverse,
+    fontSize: 17,
+    color: '#fff',
+    fontFamily: theme.fonts.bold,
+  },
+  testTitle: {
+    textAlign: 'center',
+    fontSize: 13,
+    color: theme.colors.text.secondary,
+    fontFamily: theme.fonts.medium,
+    marginTop: 28,
+    marginBottom: 10,
+  },
+  testRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+  },
+  testChip: {
+    backgroundColor: theme.colors.secondary,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    margin: 4,
+  },
+  testChipText: {
+    fontSize: 13,
+    color: theme.colors.primaryDark,
+    fontFamily: theme.fonts.bold,
   },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: theme.spacing.xl,
+    marginTop: 28,
   },
   footerText: {
-    ...theme.typography.body2,
+    fontSize: 14,
     color: theme.colors.text.secondary,
+    fontFamily: theme.fonts.body,
   },
   linkText: {
-    ...theme.typography.body2,
+    fontSize: 14,
     color: theme.colors.primary,
-    fontWeight: '600',
+    fontFamily: theme.fonts.bold,
   },
 });
 
